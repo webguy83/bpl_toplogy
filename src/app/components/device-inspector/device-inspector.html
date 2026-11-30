@@ -1,0 +1,224 @@
+<aside class="inspector-panel" aria-label="BPL device telemetry inspector">
+  @if (selected(); as dev) {
+    <div class="inspector-header">
+      <div class="header-row">
+        <div>
+          <h2 class="device-title">{{ dev.id }}</h2>
+          <p class="device-subtitle">{{ dev.name }}</p>
+        </div>
+
+        <button
+          matIconButton
+          type="button"
+          (click)="closeInspector.emit()"
+          matTooltip="Close inspector"
+          aria-label="Close device inspector">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <mat-chip-set aria-label="Device status and role">
+        <mat-chip>
+          <mat-icon matChipAvatar [class]="'status-' + dev.status">{{ statusIcon(dev.status) }}</mat-icon>
+          {{ dev.status | titlecase }}
+        </mat-chip>
+        <mat-chip>{{ roleLabels[dev.role] }}</mat-chip>
+        <mat-chip>Hop {{ dev.hopCount }}</mat-chip>
+      </mat-chip-set>
+
+      <div class="action-row">
+        <button matButton="filled" type="button" (click)="locateDevice.emit(dev.id)">
+          <mat-icon>my_location</mat-icon>
+          Locate
+        </button>
+
+        @if (descendantCount() > 0) {
+          <button matButton="tonal" type="button" (click)="store.toggleCollapse(dev.id)">
+            {{ isCollapsed() ? 'Expand' : 'Fold' }} ({{ descendantCount() }})
+          </button>
+        }
+
+        <button matButton="outlined" type="button" (click)="store.toggleDeviceFault(dev.id)">
+          {{ isManuallyFaulted() || dev.status === 'offline' ? 'Restore' : 'Simulate fault' }}
+        </button>
+      </div>
+    </div>
+
+    <mat-divider />
+
+    <div class="inspector-scroll">
+      <mat-accordion multi>
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title>Upstream route</mat-panel-title>
+            <mat-panel-description>{{ upstreamPath().length }} hops</mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <mat-nav-list dense>
+            @for (hop of upstreamPath(); track hop.id; let isLast = $last) {
+              <a
+                mat-list-item
+                [activated]="isLast"
+                (click)="onSelectAndLocate(hop.id)">
+                <span matListItemTitle>{{ hop.id }}</span>
+                <span matListItemLine>{{ roleShortLabels[hop.role] }}</span>
+                <span matListItemMeta>Hop {{ hop.hopCount }}</span>
+              </a>
+            }
+          </mat-nav-list>
+        </mat-expansion-panel>
+
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title>
+              {{ upstreamLink() ? 'Upstream G.hn link' : 'Backhaul uplink' }}
+            </mat-panel-title>
+            @if (upstreamLink(); as lnk) {
+              <mat-panel-description>{{ lnk.phyRateDownMbps }} Mbps</mat-panel-description>
+            }
+          </mat-expansion-panel-header>
+
+          @if (upstreamLink(); as lnk) {
+            <div class="progress-block">
+              <div class="progress-label">
+                <span>Downstream PHY via {{ lnk.sourceId }}</span>
+                <span>{{ lnk.phyRateDownMbps }} / 240 Mbps</span>
+              </div>
+              <mat-progress-bar mode="determinate" [value]="phyBarPercent()" />
+            </div>
+
+            <mat-list dense>
+              <mat-list-item>
+                <span matListItemTitle>PHY upstream</span>
+                <span matListItemMeta>{{ lnk.phyRateUpMbps }} Mbps</span>
+              </mat-list-item>
+              <mat-list-item>
+                <span matListItemTitle>SNR margin</span>
+                <span matListItemMeta>{{ lnk.snrDb }} dB</span>
+              </mat-list-item>
+              <mat-list-item>
+                <span matListItemTitle>Attenuation</span>
+                <span matListItemMeta>{{ lnk.attenuationDb }} dB</span>
+              </mat-list-item>
+              <mat-list-item>
+                <span matListItemTitle>Packet loss</span>
+                <span matListItemMeta>{{ lnk.packetLossPct }}%</span>
+              </mat-list-item>
+              <mat-list-item>
+                <span matListItemTitle>Cable run</span>
+                <span matListItemMeta>{{ lnk.distanceMeters }} m</span>
+              </mat-list-item>
+              <mat-list-item>
+                <span matListItemTitle>Coupled phase</span>
+                <span matListItemMeta>{{ lnk.phase }}</span>
+              </mat-list-item>
+            </mat-list>
+          } @else {
+            <mat-list dense>
+              <mat-list-item>
+                <span matListItemTitle>WAN backhaul</span>
+                <span matListItemMeta>Fiber / LTE-A</span>
+              </mat-list-item>
+              <mat-list-item>
+                <span matListItemTitle>Managed devices</span>
+                <span matListItemMeta>{{ descendantCount() }} children</span>
+              </mat-list-item>
+            </mat-list>
+          }
+        </mat-expansion-panel>
+
+        <mat-expansion-panel expanded>
+          <mat-expansion-panel-header>
+            <mat-panel-title>Power grid &amp; hardware</mat-panel-title>
+          </mat-expansion-panel-header>
+
+          <mat-list dense>
+            <mat-list-item>
+              <span matListItemTitle>Model</span>
+              <span matListItemLine>{{ dev.model }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Substation</span>
+              <span matListItemLine>{{ dev.substation }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Feeder &amp; phase</span>
+              <span matListItemMeta>{{ dev.feeder }} • {{ dev.phase }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Line voltage</span>
+              <span matListItemMeta>{{ dev.voltageV }} V</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Feeder load</span>
+              <span matListItemMeta>{{ dev.loadAmps }} A</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>THD harmonics</span>
+              <span matListItemMeta>{{ dev.thdPercent }}%</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>MAC address</span>
+              <span matListItemMeta>{{ dev.macAddress }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Management IP</span>
+              <span matListItemMeta>{{ dev.ipAddress }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Firmware</span>
+              <span matListItemMeta>{{ dev.firmware }}</span>
+            </mat-list-item>
+            <mat-list-item>
+              <span matListItemTitle>Uptime &amp; temp</span>
+              <span matListItemMeta>{{ dev.uptimeHours }}h • {{ dev.temperatureC }}°C</span>
+            </mat-list-item>
+          </mat-list>
+        </mat-expansion-panel>
+
+        @if (children().length > 0) {
+          <mat-expansion-panel expanded>
+            <mat-expansion-panel-header>
+              <mat-panel-title>Direct children</mat-panel-title>
+              <mat-panel-description>{{ children().length }}</mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <mat-nav-list dense>
+              @for (child of children(); track child.id) {
+                <a mat-list-item (click)="onSelectAndLocate(child.id)">
+                  <mat-icon matListItemIcon [class]="'status-' + child.status">
+                    {{ statusIcon(child.status) }}
+                  </mat-icon>
+                  <span matListItemTitle>{{ child.id }}</span>
+                  <span matListItemLine>{{ roleShortLabels[child.role] }} • {{ child.phase }}</span>
+                  <span matListItemMeta>{{ childPhyRate(child.id) }} Mbps</span>
+                </a>
+              }
+            </mat-nav-list>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <h2 class="empty-title">Proxy / Master domains</h2>
+      <p class="empty-desc">
+        Select any BPL device on the topology canvas or tree explorer to inspect its G.hn PHY rate, SNR, power telemetry, and full route back to its Proxy/Master.
+      </p>
+
+      @for (master of store.proxyMasters(); track master.id) {
+        <mat-card appearance="outlined" class="master-card" (click)="onSelectAndLocate(master.id)">
+          <mat-card-header>
+            <mat-card-title>{{ master.id }}</mat-card-title>
+            <mat-card-subtitle>{{ master.substation }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="master-meta">
+              {{ domainDescendantCount(master) }} devices • {{ master.ipAddress }} • {{ master.voltageV }}V
+            </p>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+</aside>

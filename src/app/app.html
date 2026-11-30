@@ -1,0 +1,218 @@
+<div class="app-shell">
+  <!-- Out-of-the-box Angular Material 3 Toolbar -->
+  <mat-toolbar class="app-toolbar">
+    <button
+      matIconButton
+      type="button"
+      (click)="leftDrawerOpen.set(!leftDrawerOpen())"
+      matTooltip="Toggle navigation drawer"
+      aria-label="Toggle navigation drawer">
+      <mat-icon>menu</mat-icon>
+    </button>
+
+    <h1 class="app-title">Corinex Grid-View</h1>
+
+    <mat-chip-set class="kpi-chips" aria-label="BPL network telemetry summary">
+      <mat-chip>{{ store.stats().visibleDevices }}/{{ store.stats().totalDevices }} devices</mat-chip>
+      <mat-chip>{{ store.stats().onlineCount }} online</mat-chip>
+      <mat-chip>{{ store.stats().degradedCount }} degraded</mat-chip>
+      <mat-chip>{{ store.stats().offlineCount }} offline</mat-chip>
+      <mat-chip>{{ store.stats().avgPhyMbps }} Mbps avg</mat-chip>
+      <mat-chip>{{ store.stats().avgSnrDb }} dB SNR</mat-chip>
+    </mat-chip-set>
+
+    <span class="toolbar-spacer"></span>
+
+    <mat-slide-toggle
+      [checked]="store.liveTelemetry()"
+      (change)="store.toggleLiveTelemetry()">
+      Live telemetry
+    </mat-slide-toggle>
+
+    @if (store.faultedIds().size > 0) {
+      <button matButton="tonal" type="button" (click)="store.clearAllFaults()">
+        Clear faults ({{ store.faultedIds().size }})
+      </button>
+    }
+
+    <button
+      matIconButton
+      type="button"
+      (click)="store.toggleThemeMode()"
+      [matTooltip]="store.themeMode() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+      aria-label="Toggle light and dark theme">
+      <mat-icon>{{ store.themeMode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+
+    <button
+      matIconButton
+      type="button"
+      (click)="rightDrawerOpen.set(!rightDrawerOpen())"
+      matTooltip="Toggle device inspector"
+      aria-label="Toggle device inspector drawer">
+      <mat-icon>view_sidebar</mat-icon>
+    </button>
+  </mat-toolbar>
+
+  <!-- Out-of-the-box Angular Material 3 Sidenav Workspace -->
+  <mat-sidenav-container class="workspace-container">
+    <mat-sidenav
+      mode="side"
+      position="start"
+      [opened]="leftDrawerOpen()"
+      class="controls-drawer">
+      <div class="drawer-inner">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+          <mat-label>Search devices</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input
+            matInput
+            type="text"
+            placeholder="ID, MAC, IP, or feeder"
+            [value]="store.filters().search"
+            (input)="onSearchInput($event)" />
+          @if (store.filters().search) {
+            <button
+              matIconButton
+              matSuffix
+              type="button"
+              aria-label="Clear search"
+              (click)="clearSearch()">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+          <mat-label>Network scale</mat-label>
+          <mat-select
+            [value]="store.scale()"
+            (valueChange)="store.setScale($event)">
+            @for (opt of scaleOptions; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+          <mat-label>Proxy / Master domain</mat-label>
+          <mat-select
+            [value]="store.filters().domainMasterId"
+            (valueChange)="onDomainChange($event)">
+            <mat-option value="all">All Proxy / Masters ({{ store.devices().length }})</mat-option>
+            @for (pm of store.proxyMasters(); track pm.id) {
+              <mat-option [value]="pm.id">{{ pm.id }} — {{ pm.substation }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <div class="control-group">
+          <span class="control-label">Layout</span>
+          <mat-button-toggle-group
+            class="full-width-toggle"
+            aria-label="Topology layout"
+            [hideSingleSelectionIndicator]="true"
+            [value]="store.layout()"
+            (valueChange)="store.setLayout($event)">
+            @for (opt of layoutOptions; track opt.value) {
+              <mat-button-toggle [value]="opt.value">{{ opt.label }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Link labels</span>
+          <mat-button-toggle-group
+            class="full-width-toggle"
+            aria-label="Powerline link labels"
+            [hideSingleSelectionIndicator]="true"
+            [value]="store.edgeLabelMode()"
+            (valueChange)="store.setEdgeLabelMode($event)">
+            @for (opt of edgeLabelOptions; track opt.value) {
+              <mat-button-toggle [value]="opt.value">{{ opt.label }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        </div>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+          <mat-label>Device role</mat-label>
+          <mat-select [value]="store.filters().role" (valueChange)="onRoleChange($event)">
+            <mat-option value="all">All roles ({{ store.stats().totalDevices }})</mat-option>
+            <mat-option value="proxy-master">Proxy / Masters ({{ store.stats().masterCount }})</mat-option>
+            <mat-option value="proxy-repeater">Proxy Repeaters ({{ store.stats().repeaterCount }})</mat-option>
+            <mat-option value="gin">Grid Intel Nodes ({{ store.stats().ginCount }})</mat-option>
+            <mat-option value="cpe">BPL CPE Gateways</mat-option>
+            <mat-option value="smart-meter">1T Smart Meters</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="dual-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Status</mat-label>
+            <mat-select [value]="store.filters().status" (valueChange)="onStatusChange($event)">
+              <mat-option value="all">All</mat-option>
+              <mat-option value="online">Online</mat-option>
+              <mat-option value="degraded">Degraded</mat-option>
+              <mat-option value="offline">Offline</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Phase</mat-label>
+            <mat-select [value]="store.filters().phase" (valueChange)="onPhaseChange($event)">
+              <mat-option value="all">All</mat-option>
+              <mat-option value="3-Phase">3-Phase</mat-option>
+              <mat-option value="L1">L1</mat-option>
+              <mat-option value="L2">L2</mat-option>
+              <mat-option value="L3">L3</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="dual-row">
+          <button matButton="tonal" type="button" (click)="store.expandAll()">
+            Expand all
+          </button>
+          <button matButton="outlined" type="button" (click)="store.collapseToBackbone()">
+            Backbone only
+          </button>
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button matButton type="button" (click)="store.resetFilters()">
+            Reset filters
+          </button>
+        }
+
+        <mat-divider />
+
+        <app-bpl-hierarchy-explorer (locateDevice)="onLocateDevice($event)" />
+      </div>
+    </mat-sidenav>
+
+    <mat-sidenav-content class="canvas-content">
+      @boundary {
+        <app-topology-canvas [focusRequest]="focusRequest()" />
+      } @error {
+        <div class="canvas-error-fallback" role="alert">
+          <mat-icon class="error-icon">error_outline</mat-icon>
+          <h2>Topology renderer interrupted</h2>
+          <p>The BPL graph canvas encountered an unexpected rendering error.</p>
+          <button matButton="filled" type="button" (click)="$reset()">
+            Reload topology canvas
+          </button>
+        </div>
+      }
+    </mat-sidenav-content>
+
+    <mat-sidenav
+      mode="side"
+      position="end"
+      [opened]="rightDrawerOpen()"
+      class="inspector-drawer">
+      <app-device-inspector
+        (locateDevice)="onLocateDevice($event)"
+        (closeInspector)="rightDrawerOpen.set(false)" />
+    </mat-sidenav>
+  </mat-sidenav-container>
+</div>

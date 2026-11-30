@@ -1,0 +1,151 @@
+<div class="canvas-shell">
+  <div
+    #cyHost
+    class="cy-host"
+    role="region"
+    aria-label="Corinex BPL Network Topology Graph">
+  </div>
+
+  <!-- Floating Angular Aria Toolbar inside a stock Material 3 Card -->
+  <mat-card appearance="outlined" class="canvas-controls">
+    <div
+      ngToolbar
+      orientation="horizontal"
+      [wrap]="true"
+      class="controls-row"
+      aria-label="Graph viewport controls">
+      <button
+        ngToolbarWidget
+        matIconButton
+        type="button"
+        (click)="zoomIn()"
+        matTooltip="Zoom in"
+        aria-label="Zoom in">
+        <mat-icon>zoom_in</mat-icon>
+      </button>
+
+      <span class="zoom-readout" aria-live="polite">{{ zoomPercent() }}%</span>
+
+      <button
+        ngToolbarWidget
+        matIconButton
+        type="button"
+        (click)="zoomOut()"
+        matTooltip="Zoom out"
+        aria-label="Zoom out">
+        <mat-icon>zoom_out</mat-icon>
+      </button>
+
+      <button
+        ngToolbarWidget
+        matButton="tonal"
+        type="button"
+        (click)="fitView()"
+        matTooltip="Fit entire topology in viewport">
+        Fit
+      </button>
+
+      <button
+        ngToolbarWidget
+        matButton="outlined"
+        type="button"
+        (click)="centerSelected()"
+        matTooltip="Center viewport on selected device">
+        Focus
+      </button>
+    </div>
+  </mat-card>
+
+  <!-- Floating Stock Material 3 Expansion Panel for Topology Legend -->
+  <mat-expansion-panel class="legend-panel" [expanded]="showLegend()" (expandedChange)="showLegend.set($event)">
+    <mat-expansion-panel-header>
+      <mat-panel-title>Topology legend</mat-panel-title>
+    </mat-expansion-panel-header>
+
+    <div class="legend-body">
+      <div class="legend-group">
+        <div class="legend-heading">BPL device hierarchy</div>
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="swatch swatch-master"></span>
+            <span>Proxy / Master</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch swatch-repeater"></span>
+            <span>Proxy Repeater</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch swatch-gin"></span>
+            <span>Grid Intel (GIN)</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch swatch-cpe"></span>
+            <span>BPL CPE</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch swatch-meter"></span>
+            <span>1T Smart Meter</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend-group">
+        <div class="legend-heading">G.hn powerline link quality</div>
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="line-swatch line-excellent"></span>
+            <span>&ge;130 Mbps / &ge;24 dB</span>
+          </div>
+          <div class="legend-item">
+            <span class="line-swatch line-good"></span>
+            <span>60–129 Mbps</span>
+          </div>
+          <div class="legend-item">
+            <span class="line-swatch line-degraded"></span>
+            <span>Degraded (&lt;60 Mbps)</span>
+          </div>
+          <div class="legend-item">
+            <span class="line-swatch line-down"></span>
+            <span>Link down / fault</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </mat-expansion-panel>
+
+  <!-- Stock Material 3 Hover Tooltip Card -->
+  @if (tooltip(); as tip) {
+    <mat-card
+      appearance="raised"
+      class="hover-tooltip"
+      [style.left.px]="tip.x + 16"
+      [style.top.px]="tip.y - 12">
+      @if (tip.kind === 'device' && tip.device; as dev) {
+        <mat-card-header>
+          <mat-card-title>{{ dev.id }}</mat-card-title>
+          <mat-card-subtitle>{{ dev.name }} • {{ dev.status | titlecase }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p class="tip-line">{{ roleShortLabels[dev.role] }} • Hop {{ dev.hopCount }} • {{ dev.phase }}</p>
+          <p class="tip-line">{{ dev.ipAddress }} • {{ dev.voltageV }}V</p>
+          @if ((tip.childCount ?? 0) > 0) {
+            <p class="tip-line">
+              {{ tip.childCount }} downstream {{ tip.childCount === 1 ? 'device' : 'devices' }}
+              @if (tip.isCollapsed) {
+                (collapsed)
+              }
+            </p>
+          }
+        </mat-card-content>
+      } @else if (tip.kind === 'link' && tip.link; as lnk) {
+        <mat-card-header>
+          <mat-card-title>{{ lnk.sourceId }} &rarr; {{ lnk.targetId }}</mat-card-title>
+          <mat-card-subtitle>PHY &darr;{{ lnk.phyRateDownMbps }} / &uarr;{{ lnk.phyRateUpMbps }} Mbps</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p class="tip-line">SNR {{ lnk.snrDb }} dB • Attn {{ lnk.attenuationDb }} dB • {{ lnk.distanceMeters }}m</p>
+        </mat-card-content>
+      }
+    </mat-card>
+  }
+</div>

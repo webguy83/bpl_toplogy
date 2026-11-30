@@ -1,0 +1,63 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$cyan-palette,
+        tertiary: mat.$orange-palette,
+        theme-type: color-scheme,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  // Material 3 tonal surface ladder so cards & expansion panels clearly stand
+  // out against sidenav drawers in both Dark and Light color schemes.
+  @include mat.toolbar-overrides(
+    (
+      container-background-color: var(--mat-sys-surface-container),
+    )
+  );
+  @include mat.sidenav-overrides(
+    (
+      container-background-color: var(--mat-sys-surface-container-low),
+    )
+  );
+  @include mat.expansion-overrides(
+    (
+      container-background-color: var(--mat-sys-surface-container-high),
+    )
+  );
+  @include mat.card-overrides(
+    (
+      outlined-container-color: var(--mat-sys-surface-container-high),
+      elevated-container-color: var(--mat-sys-surface-container-highest),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
+}
+
+html.light-theme {
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}

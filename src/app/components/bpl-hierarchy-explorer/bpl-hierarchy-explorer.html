@@ -1,0 +1,82 @@
+<mat-tab-group mat-stretch-tabs="true" class="explorer-tabs">
+  <mat-tab label="BPL Tree">
+    <div class="tab-scroll">
+      <ul
+        ngTree
+        #bplTree="ngTree"
+        class="aria-tree"
+        aria-label="Corinex Proxy/Master to Child BPL Device Hierarchy"
+        [value]="selectedValue()"
+        (valueChange)="onSelectionChange($event)">
+        <ng-template
+          [ngTemplateOutlet]="treeBranch"
+          [ngTemplateOutletContext]="{ nodes: treeRoots(), parent: bplTree }" />
+      </ul>
+    </div>
+  </mat-tab>
+
+  <mat-tab [label]="'Devices (' + store.matchedDeviceIds().size + ')'">
+    <div class="tab-scroll">
+      @if (directoryDevices().length > 0) {
+        <mat-nav-list dense>
+          @for (dev of directoryDevices(); track dev.id) {
+            <a
+              mat-list-item
+              [activated]="store.selectedDeviceId() === dev.id"
+              (click)="onItemClick(dev.id)">
+              <mat-icon matListItemIcon [class]="'status-' + dev.status">
+                {{ statusIcon(dev.status) }}
+              </mat-icon>
+              <span matListItemTitle>{{ dev.id }}</span>
+              <span matListItemLine>{{ roleLabel(dev.role) }} • {{ dev.feeder }}</span>
+              <span matListItemMeta>Hop {{ dev.hopCount }}</span>
+            </a>
+          }
+        </mat-nav-list>
+        @if (store.matchedDeviceIds().size > directoryDevices().length) {
+          <p class="empty-msg">
+            Showing {{ directoryDevices().length }} of {{ store.matchedDeviceIds().size }} — use search or filters to narrow.
+          </p>
+        }
+      } @else {
+        <p class="empty-msg">No devices match the current filters.</p>
+      }
+    </div>
+  </mat-tab>
+</mat-tab-group>
+
+<ng-template #treeBranch let-nodes="nodes" let-parent="parent">
+  @for (node of nodes; track node.device.id) {
+    <li
+      ngTreeItem
+      #treeItem="ngTreeItem"
+      class="aria-tree-item"
+      [parent]="parent"
+      [value]="node.device.id"
+      [label]="node.device.id"
+      [expanded]="node.device.id === 'PM-SUB01'">
+      <div class="tree-row" (click)="onItemClick(node.device.id)">
+        @if (node.children.length > 0) {
+          <mat-icon class="tree-chevron">chevron_right</mat-icon>
+        } @else {
+          <span class="tree-leaf-spacer"></span>
+        }
+        <mat-icon class="tree-status-icon" [class]="'status-' + node.device.status">
+          {{ statusIcon(node.device.status) }}
+        </mat-icon>
+        <span class="tree-id">{{ node.device.id }}</span>
+        <span class="tree-meta">{{ roleLabel(node.device.role) }}</span>
+      </div>
+
+      @if (node.children.length > 0) {
+        <ul role="group" class="aria-tree-group">
+          <ng-template ngTreeItemGroup [ownedBy]="treeItem" #group="ngTreeItemGroup">
+            <ng-template
+              [ngTemplateOutlet]="treeBranch"
+              [ngTemplateOutletContext]="{ nodes: node.children, parent: group }" />
+          </ng-template>
+        </ul>
+      }
+    </li>
+  }
+</ng-template>
